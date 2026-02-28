@@ -1,0 +1,119 @@
+-- Epic Delete Ability para Xeno Executor - Owen style 🔥
+-- Pequeño GUI rectangular draggable, toggle, hover rojo, destroy real
+
+local player = game.Players.LocalPlayer
+local mouse = player:GetMouse()
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+-- Crear ScreenGui
+local sg = Instance.new("ScreenGui")
+sg.Name = "DeleteAbility"
+sg.ResetOnSpawn = false
+sg.Parent = game.CoreGui  -- Pa' que sea visible siempre (mejor en executors)
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 140, 0, 45)
+frame.Position = UDim2.new(0.5, -70, 0.88, -22)
+frame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+frame.BackgroundTransparency = 0.4
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+frame.Parent = sg
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 8)
+corner.Parent = frame
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 1, 0)
+title.BackgroundTransparency = 1
+title.Text = "Habilidad: Borrar (OFF)"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 16
+title.Parent = frame
+
+-- Variables
+local enabled = false
+local hovered = nil
+local origColor = nil
+
+-- Toggle function
+local function toggle()
+    enabled = not enabled
+    if enabled then
+        title.Text = "Habilidad: ACTIVADA"
+        title.TextColor3 = Color3.fromRGB(0, 255, 100)
+    else
+        title.Text = "Habilidad: Borrar (OFF)"
+        title.TextColor3 = Color3.fromRGB(255, 255, 255)
+        if hovered and origColor then
+            pcall(function() hovered.Color = origColor end)
+            hovered = nil
+            origColor = nil
+        end
+    end
+end
+
+-- Click en el frame (todo el rectángulo togglea)
+frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        toggle()
+    end
+end)
+
+-- Hover y preview rojo (usando RenderStepped pa' smooth)
+RunService.RenderStepped:Connect(function()
+    if not enabled then return end
+    
+    local target = mouse.Target
+    if target and target:IsA("BasePart") and target ~= player.Character and not target:IsDescendantOf(player.Character) then
+        if hovered ~= target then
+            -- Reset anterior
+            if hovered and origColor then
+                pcall(function() hovered.Color = origColor end)
+            end
+            -- Nuevo hover
+            hovered = target
+            origColor = target.Color
+            pcall(function() target.Color = Color3.fromRGB(255, 0, 0) end)  -- Rojo intenso
+        end
+    else
+        -- Reset si sales
+        if hovered and origColor then
+            pcall(function() hovered.Color = origColor end)
+            hovered = nil
+            origColor = nil
+        end
+    end
+end)
+
+-- Click para destruir
+mouse.Button1Down:Connect(function()
+    if enabled and hovered then
+        local part = hovered
+        -- Reset visual primero
+        if origColor then
+            pcall(function() part.Color = origColor end)
+        end
+        hovered = nil
+        origColor = nil
+        
+        -- Destruir de verdad
+        pcall(function()
+            part:Destroy()
+        end)
+        
+        -- Opcional: efecto chido (partículas o sonido, pero simple)
+        print("BORRADO: " .. part.Name .. " 🔥")
+    end
+end)
+
+-- Pa' que no se rompa si recargas character
+player.CharacterAdded:Connect(function()
+    mouse = player:GetMouse()  -- Refresh mouse
+end)
+
+print("Delete Ability cargada! 🔥 Mueve el cuadrito, click pa' activar, hover rojo y click pa' borrar partes!")
